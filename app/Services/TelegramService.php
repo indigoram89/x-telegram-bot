@@ -28,7 +28,8 @@ class TelegramService
             $result = $this->bot->sendMessage(
                 text: $message,
                 chat_id: $this->chatId,
-                parse_mode: 'HTML'
+                parse_mode: 'HTML',
+                disable_web_page_preview: true
             );
 
             return $result !== null;
@@ -100,7 +101,8 @@ class TelegramService
             $result = $this->bot->sendMessage(
                 text: $message,
                 chat_id: $this->chatId,
-                parse_mode: 'HTML'
+                parse_mode: 'HTML',
+                disable_web_page_preview: true
             );
 
             return $result !== null;

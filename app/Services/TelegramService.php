@@ -114,7 +114,9 @@ class TelegramService
 
     private function escapeHtml(string $text): string
     {
-        return htmlspecialchars($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        // Экранируем только специальные HTML-символы для Telegram
+        $text = str_replace(['&', '<', '>'], ['&amp;', '&lt;', '&gt;'], $text);
+        return $text;
     }
 
     public function sendStatus(string $message): bool

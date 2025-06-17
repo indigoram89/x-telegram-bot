@@ -1,0 +1,132 @@
+<?php
+
+namespace App\Services;
+
+use SergiX44\Nutgram\Nutgram;
+use Illuminate\Support\Facades\Log;
+
+class TelegramService
+{
+    private Nutgram $bot;
+    private string $chatId;
+
+    public function __construct()
+    {
+        $this->bot = new Nutgram(config('services.telegram.bot_token'));
+        $this->chatId = config('services.telegram.chat_id');
+    }
+
+    public function sendPost(array $postData): bool
+    {
+        try {
+            $message = $this->formatMessage($postData);
+            
+            if (!empty($postData['media_urls'])) {
+                return $this->sendWithMedia($message, $postData['media_urls']);
+            }
+
+            $result = $this->bot->sendMessage(
+                text: $message,
+                chat_id: $this->chatId,
+                parse_mode: 'HTML'
+            );
+
+            return $result !== null;
+
+        } catch (\Exception $e) {
+            Log::error('Telegram send error', [
+                'error' => $e->getMessage(),
+                'post_id' => $postData['id'] ?? 'unknown'
+            ]);
+            return false;
+        }
+    }
+
+    private function formatMessage(array $postData): string
+    {
+        $author = $postData['author'];
+        $text = $postData['text'];
+        
+        $message = "<b>{$author['name']}</b> (@{$author['username']})\n\n";
+        $message .= $this->escapeHtml($text);
+        
+        $xUrl = "https://x.com/{$author['username']}/status/{$postData['id']}";
+        $message .= "\n\n<a href=\"{$xUrl}\">🔗 Открыть в X</a>";
+        
+        return $message;
+    }
+
+    private function sendWithMedia(string $message, array $mediaUrls): bool
+    {
+        try {
+            if (count($mediaUrls) === 1) {
+                $result = $this->bot->sendPhoto(
+                    photo: $mediaUrls[0],
+                    caption: $message,
+                    chat_id: $this->chatId,
+                    parse_mode: 'HTML'
+                );
+            } else {
+                $mediaGroup = array_map(function ($url, $index) use ($message) {
+                    return [
+                        'type' => 'photo',
+                        'media' => $url,
+                        'caption' => $index === 0 ? $message : null,
+                        'parse_mode' => $index === 0 ? 'HTML' : null
+                    ];
+                }, $mediaUrls, array_keys($mediaUrls));
+
+                $result = $this->bot->sendMediaGroup(
+                    media: $mediaGroup,
+                    chat_id: $this->chatId
+                );
+            }
+
+            return $result !== null;
+
+        } catch (\Exception $e) {
+            Log::error('Telegram media send error', [
+                'error' => $e->getMessage(),
+                'media_count' => count($mediaUrls)
+            ]);
+            
+            return $this->sendText($message);
+        }
+    }
+
+    private function sendText(string $message): bool
+    {
+        try {
+            $result = $this->bot->sendMessage(
+                text: $message,
+                chat_id: $this->chatId,
+                parse_mode: 'HTML'
+            );
+
+            return $result !== null;
+        } catch (\Exception $e) {
+            Log::error('Telegram text fallback error', ['error' => $e->getMessage()]);
+            return false;
+        }
+    }
+
+    private function escapeHtml(string $text): string
+    {
+        return htmlspecialchars($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+
+    public function sendStatus(string $message): bool
+    {
+        try {
+            $result = $this->bot->sendMessage(
+                text: $message,
+                chat_id: $this->chatId
+            );
+
+            return $result !== null;
+        } catch (\Exception $e) {
+            Log::error('Telegram status error', ['error' => $e->getMessage()]);
+            return false;
+        }
+    }
+}

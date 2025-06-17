@@ -92,10 +92,6 @@ class PostProcessorService
             return false;
         }
 
-        if ($this->isRetweet($post['text'])) {
-            return false;
-        }
-
         if ($this->isReply($post['text'])) {
             return false;
         }

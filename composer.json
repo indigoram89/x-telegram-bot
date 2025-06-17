@@ -11,6 +11,7 @@
     "require": {
         "php": "^8.2",
         "abraham/twitteroauth": "^7.0",
+        "google/cloud-translate": "*",
         "laravel/framework": "^12.0",
         "laravel/tinker": "^2.10.1",
         "livewire/flux": "^2.1.1",

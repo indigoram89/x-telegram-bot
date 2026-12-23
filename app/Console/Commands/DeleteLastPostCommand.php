@@ -50,13 +50,25 @@ class DeleteLastPostCommand extends Command
         }
 
         try {
-            // Пытаемся удалить из Telegram (это сложно, так как нужен message_id)
-            $this->warn('Внимание: Автоматическое удаление из Telegram не поддерживается.');
-            $this->info('Вам нужно будет удалить сообщение вручную в Telegram чате.');
-            
-            $chat_id = config('services.telegram.chat_id');
-            $this->line("Chat ID: {$chat_id}");
-            $this->line("Текст для поиска: @{$last_post->author_username}");
+            // Пытаемся удалить из Telegram если есть message_id
+            if ($last_post->telegram_message_id) {
+                $this->info('Удаление сообщения из Telegram...');
+                
+                $bot = new Nutgram(config('services.telegram.bot_token'));
+                $delete_result = $bot->deleteMessage(
+                    chat_id: config('services.telegram.chat_id'),
+                    message_id: $last_post->telegram_message_id
+                );
+                
+                if ($delete_result) {
+                    $this->info('Сообщение успешно удалено из Telegram');
+                } else {
+                    $this->warn('Не удалось удалить сообщение из Telegram (возможно, оно уже удалено)');
+                }
+            } else {
+                $this->warn('Message ID не найден, невозможно удалить из Telegram автоматически');
+                $this->info('Найдите и удалите сообщение вручную: @' . $last_post->author_username);
+            }
 
             // Удаляем из базы данных
             $last_post->delete();

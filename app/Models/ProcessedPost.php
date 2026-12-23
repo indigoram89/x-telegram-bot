@@ -14,6 +14,7 @@ class ProcessedPost extends Model
         'media_urls',
         'x_created_at',
         'telegram_sent_at',
+        'telegram_message_id',
     ];
 
     protected $casts = [

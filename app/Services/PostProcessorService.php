@@ -44,12 +44,18 @@ class PostProcessorService
                 $stats['processed']++;
 
                 if ($this->shouldSendPost($post)) {
-                    $sent = $this->telegramService->sendPost($post);
+                    $result = $this->telegramService->sendPost($post);
                     
-                    if ($sent) {
-                        $processedPost->update(['telegram_sent_at' => now()]);
+                    if ($result['success']) {
+                        $processedPost->update([
+                            'telegram_sent_at' => now(),
+                            'telegram_message_id' => $result['message_id']
+                        ]);
                         $stats['sent']++;
-                        Log::info('Post sent to Telegram', ['post_id' => $post['id']]);
+                        Log::info('Post sent to Telegram', [
+                            'post_id' => $post['id'], 
+                            'message_id' => $result['message_id']
+                        ]);
                     } else {
                         $stats['errors']++;
                         Log::warning('Failed to send post to Telegram', ['post_id' => $post['id']]);

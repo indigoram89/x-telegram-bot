@@ -16,7 +16,7 @@ class TelegramService
         $this->chatId = config('services.telegram.chat_id');
     }
 
-    public function sendPost(array $postData): bool
+    public function sendPost(array $postData): array
     {
         try {
             $message = $this->formatMessage($postData);
@@ -32,14 +32,18 @@ class TelegramService
                 disable_web_page_preview: true
             );
 
-            return $result !== null;
+            if ($result !== null) {
+                return ['success' => true, 'message_id' => $result->message_id];
+            }
+
+            return ['success' => false, 'message_id' => null];
 
         } catch (\Exception $e) {
             Log::error('Telegram send error', [
                 'error' => $e->getMessage(),
                 'post_id' => $postData['id'] ?? 'unknown'
             ]);
-            return false;
+            return ['success' => false, 'message_id' => null];
         }
     }
 
@@ -92,7 +96,7 @@ class TelegramService
         return $message;
     }
 
-    private function sendWithMedia(string $message, array $mediaUrls): bool
+    private function sendWithMedia(string $message, array $mediaUrls): array
     {
         try {
             if (count($mediaUrls) === 1) {
@@ -118,7 +122,13 @@ class TelegramService
                 );
             }
 
-            return $result !== null;
+            if ($result !== null) {
+                // Для media group берем ID первого сообщения
+                $message_id = is_array($result) ? $result[0]->message_id : $result->message_id;
+                return ['success' => true, 'message_id' => $message_id];
+            }
+
+            return ['success' => false, 'message_id' => null];
 
         } catch (\Exception $e) {
             Log::error('Telegram media send error', [
@@ -130,7 +140,7 @@ class TelegramService
         }
     }
 
-    private function sendText(string $message): bool
+    private function sendText(string $message): array
     {
         try {
             $result = $this->bot->sendMessage(
@@ -140,10 +150,14 @@ class TelegramService
                 disable_web_page_preview: true
             );
 
-            return $result !== null;
+            if ($result !== null) {
+                return ['success' => true, 'message_id' => $result->message_id];
+            }
+
+            return ['success' => false, 'message_id' => null];
         } catch (\Exception $e) {
             Log::error('Telegram text fallback error', ['error' => $e->getMessage()]);
-            return false;
+            return ['success' => false, 'message_id' => null];
         }
     }
 
